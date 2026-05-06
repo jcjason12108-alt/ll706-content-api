@@ -3,8 +3,9 @@
  * Plugin Name: List All Pages/Post
  * Plugin URI: https://example.com/ll706-content-api
  * Description: Clean WordPress REST API endpoints for listing posts and pages for n8n/RAG ingestion workflows.
- * Version: 1.0.3
+ * Version: 1.0.4
  * Requires at least: 5.8
+ * Tested up to: 6.9.4
  * Requires PHP: 7.4
  * Author: LL706
  * License: GPL-2.0-or-later
@@ -18,6 +19,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( file_exists( __DIR__ . '/plugin-update-checker/plugin-update-checker.php' ) ) {
+	require_once __DIR__ . '/plugin-update-checker/plugin-update-checker.php';
+
+	$ll706_content_api_update_checker = \YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
+		'https://github.com/jcjason12108-alt/ll706-content-api/',
+		__FILE__,
+		'll706-content-api'
+	);
+	$ll706_content_api_update_checker->setBranch( 'main' );
+
+	$ll706_content_api_github_token = defined( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN' ) ? LL706_CONTENT_API_UPDATE_GITHUB_TOKEN : getenv( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN' );
+	if ( ! empty( $ll706_content_api_github_token ) ) {
+		$ll706_content_api_update_checker->setAuthentication( $ll706_content_api_github_token );
+	}
+}
+
 if ( ! class_exists( 'LL706_Content_API' ) ) {
 	/**
 	 * Registers LL706 REST endpoints and shortcodes.
@@ -27,7 +44,7 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 		private const DEFAULT_LIMIT  = 500;
 		private const MAX_LIMIT      = 2000;
 		private const OPTION_NAME    = 'll706_content_api_options';
-		private const VERSION        = '1.0.3';
+		private const VERSION        = '1.0.4';
 
 		/**
 		 * Boot the plugin.

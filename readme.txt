@@ -2,9 +2,9 @@
 Contributors: Jason Cox
 Tags: rest api, posts, pages, json, n8n, rag
 Requires at least: 5.8
-Tested up to: 6.5
+Tested up to: 6.9.4
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,6 +91,14 @@ The plugin includes simple endpoint-link shortcodes:
 3. Visit `/wp-json/ll706/v1/posts/summary` or `/wp-json/ll706/v1/pages/summary`.
 4. Optional: configure defaults at Settings > List All Pages/Post.
 
+== GitHub Updates ==
+
+Automatic updates are powered by Plugin Update Checker and use the GitHub repository at https://github.com/jcjason12108-alt/ll706-content-api.
+
+If the repository is private, add a GitHub token with read access to the repository in wp-config.php:
+
+`define( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN', 'your-github-token' );`
+
 == Security ==
 
 Requests for anything other than `status=publish` require an authenticated user with the `edit_posts` capability. Unauthenticated users can never retrieve draft, private, pending, or future content through these endpoints.
@@ -98,6 +106,11 @@ Requests for anything other than `status=publish` require an authenticated user 
 Administrators can also enable "Restrict links" in Settings > List All Pages/Post. When enabled, published JSON endpoints, summary endpoints, and Firecrawl start URLs require a logged-in user with the `edit_posts` capability.
 
 == Changelog ==
+
+= 1.0.4 =
+* Added GitHub update support with Plugin Update Checker.
+* Added optional private repository token support.
+* Updated WordPress compatibility metadata.
 
 = 1.0.3 =
 * Content is included by default for both posts and pages.

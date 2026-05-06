@@ -1,9 +1,9 @@
 <?php
 /**
  * Plugin Name: List All Pages/Post
- * Plugin URI: https://example.com/ll706-content-api
+ * Plugin URI: https://github.com/jcjason12108-alt/ll706-content-api
  * Description: Clean WordPress REST API endpoints for listing posts and pages for n8n/RAG ingestion workflows.
- * Version: 1.0.4
+ * Version: 1.0.5
  * Requires at least: 5.8
  * Tested up to: 6.9.4
  * Requires PHP: 7.4
@@ -29,7 +29,27 @@ if ( file_exists( __DIR__ . '/plugin-update-checker/plugin-update-checker.php' )
 	);
 	$ll706_content_api_update_checker->setBranch( 'main' );
 
-	$ll706_content_api_github_token = defined( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN' ) ? LL706_CONTENT_API_UPDATE_GITHUB_TOKEN : getenv( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN' );
+	add_filter(
+		$ll706_content_api_update_checker->getUniqueName( 'vcs_update_detection_strategies' ),
+		static function ( array $strategies ): array {
+			return isset( $strategies['branch'] ) ? array( 'branch' => $strategies['branch'] ) : $strategies;
+		}
+	);
+
+	$ll706_content_api_github_token = defined( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN' ) ? LL706_CONTENT_API_UPDATE_GITHUB_TOKEN : '';
+
+	if ( empty( $ll706_content_api_github_token ) && defined( 'PLUGIN_UPDATE_GITHUB_TOKEN' ) ) {
+		$ll706_content_api_github_token = PLUGIN_UPDATE_GITHUB_TOKEN;
+	}
+
+	if ( empty( $ll706_content_api_github_token ) ) {
+		$ll706_content_api_github_token = getenv( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN' );
+	}
+
+	if ( empty( $ll706_content_api_github_token ) ) {
+		$ll706_content_api_github_token = getenv( 'PLUGIN_UPDATE_GITHUB_TOKEN' );
+	}
+
 	if ( ! empty( $ll706_content_api_github_token ) ) {
 		$ll706_content_api_update_checker->setAuthentication( $ll706_content_api_github_token );
 	}
@@ -44,7 +64,7 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 		private const DEFAULT_LIMIT  = 500;
 		private const MAX_LIMIT      = 2000;
 		private const OPTION_NAME    = 'll706_content_api_options';
-		private const VERSION        = '1.0.4';
+		private const VERSION        = '1.0.5';
 
 		/**
 		 * Boot the plugin.

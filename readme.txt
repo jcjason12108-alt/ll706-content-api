@@ -4,7 +4,7 @@ Tags: rest api, posts, pages, json, n8n, rag
 Requires at least: 5.8
 Tested up to: 6.9.4
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -99,6 +99,8 @@ If the repository is private, add a GitHub token with read access to the reposit
 
 `define( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN', 'your-github-token' );`
 
+You can also use the generic `PLUGIN_UPDATE_GITHUB_TOKEN` constant or environment variable.
+
 == Security ==
 
 Requests for anything other than `status=publish` require an authenticated user with the `edit_posts` capability. Unauthenticated users can never retrieve draft, private, pending, or future content through these endpoints.
@@ -106,6 +108,11 @@ Requests for anything other than `status=publish` require an authenticated user 
 Administrators can also enable "Restrict links" in Settings > List All Pages/Post. When enabled, published JSON endpoints, summary endpoints, and Firecrawl start URLs require a logged-in user with the `edit_posts` capability.
 
 == Changelog ==
+
+= 1.0.5 =
+* Enabled branch-only GitHub update checks to avoid release endpoint errors when using main-branch updates.
+* Updated the plugin URI to the GitHub repository.
+* Added support for the generic `PLUGIN_UPDATE_GITHUB_TOKEN` token constant and environment variable.
 
 = 1.0.4 =
 * Added GitHub update support with Plugin Update Checker.

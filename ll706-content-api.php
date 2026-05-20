@@ -3,9 +3,9 @@
  * Plugin Name: List All Pages/Post
  * Plugin URI: https://github.com/jcjason12108-alt/ll706-content-api
  * Description: Clean WordPress REST API endpoints for listing posts and pages for n8n/RAG ingestion workflows.
- * Version: 1.0.5
+ * Version: 1.0.6
  * Requires at least: 5.8
- * Tested up to: 6.9.4
+ * Tested up to: 7.0
  * Requires PHP: 7.4
  * Author: LL706
  * License: GPL-2.0-or-later

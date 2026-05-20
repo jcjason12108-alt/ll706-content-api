@@ -2,9 +2,9 @@
 Contributors: Jason Cox
 Tags: rest api, posts, pages, json, n8n, rag
 Requires at least: 5.8
-Tested up to: 6.9.4
+Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -108,6 +108,9 @@ Requests for anything other than `status=publish` require an authenticated user 
 Administrators can also enable "Restrict links" in Settings > List All Pages/Post. When enabled, published JSON endpoints, summary endpoints, and Firecrawl start URLs require a logged-in user with the `edit_posts` capability.
 
 == Changelog ==
+
+= 1.0.6 =
+* Updated plugin compatibility metadata and confirmed WordPress 7.0 compatibility without behavior changes.
 
 = 1.0.5 =
 * Enabled branch-only GitHub update checks to avoid release endpoint errors when using main-branch updates.

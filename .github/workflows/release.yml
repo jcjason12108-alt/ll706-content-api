@@ -1,0 +1,37 @@
+name: Package WordPress release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '7.4'
+      - name: Verify tag and lint plugin
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          grep -Fq " * Version: $version" ll706-content-api.php
+          grep -Fq "Stable tag: $version" readme.txt
+          grep -Fq "private const VERSION        = '$version';" ll706-content-api.php
+          find . -path './.git' -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Build installable ZIP
+        run: |
+          mkdir -p build/ll706-content-api
+          cp ll706-content-api.php readme.txt uninstall.php build/ll706-content-api/
+          cp -R plugin-update-checker build/ll706-content-api/
+          (cd build && zip -qr ../ll706-content-api.zip ll706-content-api)
+          unzip -Z1 ll706-content-api.zip | grep -Fxq 'll706-content-api/ll706-content-api.php'
+          test "$(unzip -Z1 ll706-content-api.zip | cut -d/ -f1 | sort -u)" = 'll706-content-api'
+      - name: Publish release ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" ll706-content-api.zip --title "$GITHUB_REF_NAME" --generate-notes

@@ -3,7 +3,7 @@
  * Plugin Name: List All Pages/Post
  * Plugin URI: https://github.com/jcjason12108-alt/ll706-content-api
  * Description: Clean WordPress REST API endpoints for listing posts and pages for n8n/RAG ingestion workflows.
- * Version: 1.0.6
+ * Version: 1.0.7
  * Requires at least: 5.8
  * Tested up to: 7.0
  * Requires PHP: 7.4
@@ -11,6 +11,7 @@
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: ll706-content-api
+ * Update URI: https://github.com/jcjason12108-alt/ll706-content-api
  *
  * @package LL706_Content_API
  */
@@ -22,37 +23,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( file_exists( __DIR__ . '/plugin-update-checker/plugin-update-checker.php' ) ) {
 	require_once __DIR__ . '/plugin-update-checker/plugin-update-checker.php';
 
-	$ll706_content_api_update_checker = \YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
+	$ll706_content_api_update_checker = \YahnisElsts\PluginUpdateChecker\v6\PucFactory::buildUpdateChecker(
 		'https://github.com/jcjason12108-alt/ll706-content-api/',
 		__FILE__,
 		'll706-content-api'
 	);
 	$ll706_content_api_update_checker->setBranch( 'main' );
+	$ll706_content_api_update_checker->getVcsApi()->enableReleaseAssets(
+		'/^ll706-content-api\.zip$/',
+		\YahnisElsts\PluginUpdateChecker\v6p0\Vcs\Api::REQUIRE_RELEASE_ASSETS
+	);
 
 	add_filter(
 		$ll706_content_api_update_checker->getUniqueName( 'vcs_update_detection_strategies' ),
 		static function ( array $strategies ): array {
-			return isset( $strategies['branch'] ) ? array( 'branch' => $strategies['branch'] ) : $strategies;
+			return isset( $strategies['latest_release'] ) ? array( 'latest_release' => $strategies['latest_release'] ) : array();
 		}
 	);
-
-	$ll706_content_api_github_token = defined( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN' ) ? LL706_CONTENT_API_UPDATE_GITHUB_TOKEN : '';
-
-	if ( empty( $ll706_content_api_github_token ) && defined( 'PLUGIN_UPDATE_GITHUB_TOKEN' ) ) {
-		$ll706_content_api_github_token = PLUGIN_UPDATE_GITHUB_TOKEN;
-	}
-
-	if ( empty( $ll706_content_api_github_token ) ) {
-		$ll706_content_api_github_token = getenv( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN' );
-	}
-
-	if ( empty( $ll706_content_api_github_token ) ) {
-		$ll706_content_api_github_token = getenv( 'PLUGIN_UPDATE_GITHUB_TOKEN' );
-	}
-
-	if ( ! empty( $ll706_content_api_github_token ) ) {
-		$ll706_content_api_update_checker->setAuthentication( $ll706_content_api_github_token );
-	}
 }
 
 if ( ! class_exists( 'LL706_Content_API' ) ) {
@@ -64,7 +51,7 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 		private const DEFAULT_LIMIT  = 500;
 		private const MAX_LIMIT      = 2000;
 		private const OPTION_NAME    = 'll706_content_api_options';
-		private const VERSION        = '1.0.5';
+		private const VERSION        = '1.0.7';
 
 		/**
 		 * Boot the plugin.
@@ -381,7 +368,7 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 				</div>
 
 				<p>
-					<?php echo esc_html__( 'Security: non-published status requests still require a logged-in user with edit_posts capability.', 'll706-content-api' ); ?>
+					<?php echo esc_html__( 'Security: non-published status requests require permission to edit that content type and to read each returned item. Password-protected content is excluded.', 'll706-content-api' ); ?>
 				</p>
 			</div>
 			<?php
@@ -498,7 +485,7 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 				'<label><input type="checkbox" name="%1$s[require_login]" value="1" %2$s> %3$s</label><p class="description">%4$s</p>',
 				esc_attr( self::OPTION_NAME ),
 				checked( ! empty( $options['require_login'] ), true, false ),
-				esc_html__( 'Require a logged-in user with edit_posts capability for API and Firecrawl links.', 'll706-content-api' ),
+				esc_html__( 'Require a logged-in user with permission to edit the requested content type for API and Firecrawl links.', 'll706-content-api' ),
 				esc_html__( 'Leave unchecked when n8n or Firecrawl needs public access to published content.', 'll706-content-api' )
 			);
 		}
@@ -519,15 +506,16 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 				return;
 			}
 
-			if ( ! self::public_access_allowed() ) {
+			$post_type = 'pages' === $type ? 'page' : 'post';
+
+			if ( ! self::public_access_allowed( $post_type ) ) {
 				nocache_headers();
 				status_header( 403 );
 				header( 'Content-Type: text/plain; charset=' . get_bloginfo( 'charset' ) );
-				echo esc_html__( 'Authentication with edit_posts capability is required.', 'll706-content-api' );
+				echo esc_html__( 'Permission to edit this content type is required.', 'll706-content-api' );
 				exit;
 			}
 
-			$post_type = 'pages' === $type ? 'page' : 'post';
 			$query     = self::get_firecrawl_query( $post_type );
 
 			nocache_headers();
@@ -565,6 +553,7 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 			$query_args = array(
 				'post_type'              => $post_type,
 				'post_status'            => 'publish',
+				'has_password'           => false,
 				'posts_per_page'         => $limit,
 				'orderby'                => $orderby,
 				'order'                  => $order,
@@ -715,6 +704,7 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 
 		<ul>
 			<?php foreach ( $query->posts as $post ) : ?>
+				<?php if ( 'publish' !== $post->post_status || ! empty( $post->post_password ) ) { continue; } ?>
 				<?php
 				$permalink = get_permalink( $post );
 				$permalink = is_string( $permalink ) ? $permalink : '';
@@ -747,7 +737,9 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 					'callback'            => static function ( WP_REST_Request $request ) {
 						return self::get_items_response( 'post', $request );
 					},
-					'permission_callback' => array( __CLASS__, 'items_permission_callback' ),
+					'permission_callback' => static function ( WP_REST_Request $request ) {
+						return self::items_permission_callback( $request, 'post' );
+					},
 					'args'                => self::get_collection_args( 'post' ),
 				)
 			);
@@ -760,7 +752,9 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 					'callback'            => static function ( WP_REST_Request $request ) {
 						return self::get_items_response( 'page', $request );
 					},
-					'permission_callback' => array( __CLASS__, 'items_permission_callback' ),
+					'permission_callback' => static function ( WP_REST_Request $request ) {
+						return self::items_permission_callback( $request, 'page' );
+					},
 					'args'                => self::get_collection_args( 'page' ),
 				)
 			);
@@ -773,7 +767,9 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 					'callback'            => static function () {
 						return self::get_summary_response( 'post' );
 					},
-					'permission_callback' => array( __CLASS__, 'summary_permission_callback' ),
+					'permission_callback' => static function () {
+						return self::summary_permission_callback( 'post' );
+					},
 				)
 			);
 
@@ -785,7 +781,9 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 					'callback'            => static function () {
 						return self::get_summary_response( 'page' );
 					},
-					'permission_callback' => array( __CLASS__, 'summary_permission_callback' ),
+					'permission_callback' => static function () {
+						return self::summary_permission_callback( 'page' );
+					},
 				)
 			);
 		}
@@ -793,10 +791,11 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 		/**
 		 * Validate summary permissions.
 		 *
+		 * @param string $post_type Post type.
 		 * @return true|WP_Error
 		 */
-		public static function summary_permission_callback() {
-			if ( self::public_access_allowed() ) {
+		public static function summary_permission_callback( string $post_type ) {
+			if ( self::public_access_allowed( $post_type ) ) {
 				return true;
 			}
 
@@ -806,13 +805,14 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 		/**
 		 * Validate collection permissions.
 		 *
-		 * @param WP_REST_Request $request REST request.
+		 * @param WP_REST_Request $request   REST request.
+		 * @param string          $post_type Post type.
 		 * @return true|WP_Error
 		 */
-		public static function items_permission_callback( WP_REST_Request $request ) {
+		public static function items_permission_callback( WP_REST_Request $request, string $post_type ) {
 			$status = self::sanitize_status( $request->get_param( 'status' ) );
 
-			if ( 'publish' === $status && ! self::public_access_allowed() ) {
+			if ( 'publish' === $status && ! self::public_access_allowed( $post_type ) ) {
 				return self::restricted_access_error();
 			}
 
@@ -820,13 +820,14 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 				return true;
 			}
 
-			if ( is_user_logged_in() && current_user_can( 'edit_posts' ) ) {
+			$edit_capability = 'page' === $post_type ? 'edit_pages' : 'edit_posts';
+			if ( is_user_logged_in() && current_user_can( $edit_capability ) ) {
 				return true;
 			}
 
 			return new WP_Error(
 				'll706_content_api_forbidden_status',
-				__( 'Authentication with edit_posts capability is required to request non-published content.', 'll706-content-api' ),
+				__( 'Permission to edit this content type is required to request non-published content.', 'll706-content-api' ),
 				array( 'status' => rest_authorization_required_code() )
 			);
 		}
@@ -834,14 +835,14 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 		/**
 		 * Whether public API access is currently allowed.
 		 */
-		private static function public_access_allowed(): bool {
+		private static function public_access_allowed( string $post_type ): bool {
 			$options = self::get_options();
 
 			if ( empty( $options['require_login'] ) ) {
 				return true;
 			}
 
-			return is_user_logged_in() && current_user_can( 'edit_posts' );
+			return is_user_logged_in() && current_user_can( 'page' === $post_type ? 'edit_pages' : 'edit_posts' );
 		}
 
 		/**
@@ -852,7 +853,7 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 		private static function restricted_access_error(): WP_Error {
 			return new WP_Error(
 				'll706_content_api_restricted',
-				__( 'Authentication with edit_posts capability is required for this content API.', 'll706-content-api' ),
+				__( 'Permission to edit the requested content type is required for this content API.', 'll706-content-api' ),
 				array( 'status' => rest_authorization_required_code() )
 			);
 		}
@@ -946,6 +947,7 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 			$query_args      = array(
 				'post_type'              => $post_type,
 				'post_status'            => $status,
+				'has_password'           => false,
 				'posts_per_page'         => self::sanitize_limit( $request->get_param( 'limit' ) ),
 				'orderby'                => self::sanitize_orderby( $request->get_param( 'orderby' ) ),
 				'order'                  => self::sanitize_order( $request->get_param( 'order' ) ),
@@ -988,6 +990,18 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 			$items = array();
 
 			foreach ( $query->posts as $post ) {
+				if ( ! empty( $post->post_password ) ) {
+					continue;
+				}
+
+				if ( 'publish' !== $post->post_status && ! current_user_can( 'read_post', $post->ID ) ) {
+					continue;
+				}
+
+				if ( 'publish' !== $status && 'publish' === $post->post_status && ! current_user_can( 'edit_post', $post->ID ) ) {
+					continue;
+				}
+
 				$items[] = self::format_item( $post, $include_content );
 			}
 
@@ -1049,22 +1063,22 @@ if ( ! class_exists( 'LL706_Content_API' ) ) {
 		 * @return WP_REST_Response
 		 */
 		private static function get_summary_response( string $post_type ): WP_REST_Response {
-			$count          = wp_count_posts( $post_type );
-			$total          = isset( $count->publish ) ? (int) $count->publish : 0;
 			$latest_query   = new WP_Query(
 				array(
 					'post_type'              => $post_type,
 					'post_status'            => 'publish',
+					'has_password'           => false,
 					'posts_per_page'         => 1,
 					'orderby'                => 'modified',
 					'order'                  => 'DESC',
-					'no_found_rows'          => true,
+					'no_found_rows'          => false,
 					'ignore_sticky_posts'    => true,
 					'update_post_meta_cache' => false,
 					'update_post_term_cache' => false,
 					'fields'                 => 'ids',
 				)
 			);
+			$total = (int) $latest_query->found_posts;
 			$latest_modified = null;
 
 			if ( ! empty( $latest_query->posts ) ) {

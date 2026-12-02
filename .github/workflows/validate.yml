@@ -1,0 +1,26 @@
+name: Validate plugin
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '7.4'
+      - name: Lint PHP files
+        run: find . -path './.git' -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Check version metadata
+        run: |
+          version=$(sed -n 's/^ \* Version: //p' ll706-content-api.php)
+          test -n "$version"
+          grep -Fq "Stable tag: $version" readme.txt
+          grep -Fq "private const VERSION        = '$version';" ll706-content-api.php

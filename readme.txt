@@ -4,7 +4,7 @@ Tags: rest api, posts, pages, json, n8n, rag
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Clean WordPress REST API endpoints for listing published posts and pages in JSON
 
 == Description ==
 
-List All Pages/Post adds custom REST API endpoints under `/wp-json/ll706/v1/` for content ingestion. By default, only published content is exposed. Draft, private, pending, future, and `any` status requests require a logged-in user with the `edit_posts` capability.
+List All Pages/Post adds custom REST API endpoints under `/wp-json/ll706/v1/` for content ingestion. Public feeds exclude password-protected content. Draft, private, pending, future, and `any` status requests require a logged-in user with permission to edit that content type, and each returned item is checked individually.
 
 No Composer dependencies are required.
 
@@ -93,21 +93,21 @@ The plugin includes simple endpoint-link shortcodes:
 
 == GitHub Updates ==
 
-Automatic updates are powered by Plugin Update Checker and use the GitHub repository at https://github.com/jcjason12108-alt/ll706-content-api.
-
-If the repository is private, add a GitHub token with read access to the repository in wp-config.php:
-
-`define( 'LL706_CONTENT_API_UPDATE_GITHUB_TOKEN', 'your-github-token' );`
-
-You can also use the generic `PLUGIN_UPDATE_GITHUB_TOKEN` constant or environment variable.
+Automatic updates are powered by Plugin Update Checker and use packaged ZIP assets from published GitHub releases at https://github.com/jcjason12108-alt/ll706-content-api/releases. The repository is public, so the plugin does not use a GitHub token.
 
 == Security ==
 
-Requests for anything other than `status=publish` require an authenticated user with the `edit_posts` capability. Unauthenticated users can never retrieve draft, private, pending, or future content through these endpoints.
+Password-protected posts and pages are excluded from JSON, summary, and Firecrawl feeds. Requests for anything other than `status=publish` require an authenticated user with permission to edit that content type. Each non-published item must also pass a per-item read permission check.
 
-Administrators can also enable "Restrict links" in Settings > List All Pages/Post. When enabled, published JSON endpoints, summary endpoints, and Firecrawl start URLs require a logged-in user with the `edit_posts` capability.
+Administrators can also enable "Restrict links" in Settings > List All Pages/Post. When enabled, published JSON endpoints, summary endpoints, and Firecrawl start URLs require a logged-in user with permission to edit the requested content type.
 
 == Changelog ==
+
+= 1.0.7 =
+* Excluded password-protected content from public JSON and Firecrawl feeds and summary counts.
+* Added per-item permission checks for non-published content.
+* Switched automatic updates to verified GitHub release ZIP assets and updated Plugin Update Checker to 6.0.
+* Corrected the internal version used for option migrations.
 
 = 1.0.6 =
 * Updated plugin compatibility metadata and confirmed WordPress 7.0 compatibility without behavior changes.
